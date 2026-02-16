@@ -33,7 +33,7 @@
         }
         
         .sidebar {
-            width: 300px;
+            width: 350px;
             background: white;
             border-right: 1px solid #ddd;
             overflow-y: auto;
@@ -44,6 +44,8 @@
             border-bottom: 1px solid #eee;
             cursor: pointer;
             transition: background 0.2s;
+            display: flex;
+            gap: 10px;
         }
         
         .record-item:hover {
@@ -55,15 +57,32 @@
             border-left: 3px solid #2196F3;
         }
         
+        .record-serial {
+            font-weight: bold;
+            color: #666;
+            min-width: 30px;
+            flex-shrink: 0;
+        }
+        
+        .record-content {
+            flex: 1;
+        }
+        
         .record-id {
             font-weight: bold;
             color: #2196F3;
         }
         
+        .record-name {
+            font-size: 13px;
+            color: #333;
+            margin-top: 4px;
+        }
+        
         .record-type {
             font-size: 12px;
             color: #666;
-            margin-top: 4px;
+            margin-top: 2px;
         }
         
         .main-content {
@@ -76,19 +95,61 @@
             flex: 1;
             background: #2c3e50;
             display: flex;
-            align-items: center;
-            justify-content: center;
-            overflow: auto;
+            flex-direction: column;
+            overflow: hidden;
         }
         
-        .image-panel img {
-            max-width: 100%;
-            max-height: 100%;
+        .documents-tabs {
+            background: #34495e;
+            padding: 10px;
+            display: flex;
+            gap: 5px;
+            overflow-x: auto;
+            flex-wrap: wrap;
+        }
+        
+        .doc-tab {
+            padding: 8px 12px;
+            background: #2c3e50;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+            white-space: nowrap;
+        }
+        
+        .doc-tab:hover {
+            background: #1a252f;
+        }
+        
+        .doc-tab.active {
+            background: #2196F3;
+        }
+        
+        .image-viewer {
+            flex: 1;
+            overflow: hidden;
+            position: relative;
+            background: #2c3e50;
+        }
+        
+        .image-viewer img {
+            width: 100%;
+            height: 100%;
             object-fit: contain;
         }
         
+        .image-viewer iframe,
+        .image-viewer embed,
+        .image-viewer object {
+            width: 100%;
+            height: 100%;
+            border: none;
+        }
+        
         .data-panel {
-            width: 500px;
+            width: 550px;
             background: white;
             border-left: 1px solid #ddd;
             display: flex;
@@ -119,7 +180,7 @@
         }
         
         .field-group {
-            margin-bottom: 20px;
+            margin-bottom: 15px;
         }
         
         .field-label {
@@ -127,16 +188,15 @@
             font-weight: 600;
             color: #333;
             margin-bottom: 6px;
-            font-size: 13px;
-            text-transform: capitalize;
+            font-size: 12px;
         }
         
         .field-input {
             width: 100%;
-            padding: 10px;
+            padding: 8px;
             border: 1px solid #ddd;
             border-radius: 4px;
-            font-size: 14px;
+            font-size: 13px;
             font-family: inherit;
         }
         
@@ -147,8 +207,14 @@
         }
         
         textarea.field-input {
-            min-height: 80px;
+            min-height: 60px;
             resize: vertical;
+        }
+        
+        .field-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
         }
         
         .actions {
@@ -250,8 +316,11 @@
         </div>
         
         <div class="main-content">
-            <div class="image-panel" id="imagePanel">
-                <div class="no-data">Select a record to view</div>
+            <div class="image-panel">
+                <div class="documents-tabs" id="documentsTabs"></div>
+                <div class="image-viewer" id="imageViewer">
+                    <div class="no-data">Select a record to view</div>
+                </div>
             </div>
             
             <div class="data-panel">
@@ -280,7 +349,9 @@
         let allRecords = [];
         let currentRecord = null;
         let currentIndex = -1;
-        let originalData = '';
+        let originalData = {};
+        let currentDocuments = [];
+        let currentDocIndex = 0;
         
         // Load all records
         async function loadRecords() {
@@ -290,7 +361,7 @@
                 renderSidebar();
                 
                 if (allRecords.length > 0) {
-                    loadRecord(allRecords[0].id, 0);
+                    loadRecord(0);
                 }
             } catch (error) {
                 console.error('Error loading records:', error);
@@ -307,39 +378,61 @@
                 return;
             }
             
-            sidebar.innerHTML = allRecords.map((record, index) => `
-                <div class="record-item" onclick="loadRecord(${record.id}, ${index})" data-id="${record.id}">
-                    <div class="record-id">ID: ${record.id} - ${record.appid}</div>
-                    <div class="record-type">${record.doc_type}</div>
-                </div>
-            `).join('');
+            sidebar.innerHTML = allRecords.map((record, index) => {
+                const fullName = [record.first_name, record.middle_name, record.last_name].filter(n => n).join(' ');
+                return `
+                    <div class="record-item" onclick="loadRecord(${index})" data-index="${index}">
+                        <div class="record-serial">${index + 1}.</div>
+                        <div class="record-content">
+                            <div class="record-id">${record.application_id}</div>
+                            <div class="record-name">${fullName || 'No name'}</div>
+                            <div class="record-type">${record.university}</div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
         }
         
         // Load specific record
-        async function loadRecord(recordId, index) {
+        async function loadRecord(index) {
             try {
-                const response = await fetch(`/api/record/${recordId}`);
+                const response = await fetch(`/api/record/${index}`);
                 currentRecord = await response.json();
                 currentIndex = index;
-                originalData = currentRecord.expected_output;
+                currentDocuments = currentRecord.documents || [];
+                currentDocIndex = 0;
+                
+                // Store original data
+                originalData = {
+                    university: currentRecord.university,
+                    first_name: currentRecord.first_name,
+                    middle_name: currentRecord.middle_name,
+                    last_name: currentRecord.last_name,
+                    degree_type: currentRecord.degree_type,
+                    final_cgpa: currentRecord.final_cgpa,
+                    cgpa_format: currentRecord.cgpa_format,
+                    branch: currentRecord.branch,
+                    degree_name: currentRecord.degree_name,
+                    backlogs: currentRecord.backlogs,
+                    tenure: currentRecord.tenure,
+                    university_address: currentRecord.university_address,
+                    semester_wise: currentRecord.semester_wise,
+                    calculated_sgpa: currentRecord.calculated_sgpa
+                };
                 
                 // Update active state in sidebar
                 document.querySelectorAll('.record-item').forEach(item => {
                     item.classList.remove('active');
                 });
-                document.querySelector(`[data-id="${recordId}"]`)?.classList.add('active');
+                document.querySelector(`[data-index="${index}"]`)?.classList.add('active');
                 
-                // Update image
-                const imagePanel = document.getElementById('imagePanel');
-                if (currentRecord.path) {
-                    imagePanel.innerHTML = `<img src="/api/image/${currentRecord.path}" alt="Document">`;
-                } else {
-                    imagePanel.innerHTML = '<div class="no-data">No image available</div>';
-                }
+                // Render documents tabs
+                renderDocumentsTabs();
                 
                 // Update header
-                document.getElementById('recordTitle').textContent = `Record #${currentRecord.id}`;
-                document.getElementById('docInfo').textContent = `${currentRecord.appid} - ${currentRecord.doc_type}`;
+                const fullName = [currentRecord.first_name, currentRecord.middle_name, currentRecord.last_name].filter(n => n).join(' ');
+                document.getElementById('recordTitle').textContent = `#${currentIndex + 1} - ${currentRecord.application_id} - ${fullName}`;
+                document.getElementById('docInfo').textContent = `${currentRecord.university} | ${currentRecord.degree_name}`;
                 
                 // Render fields
                 renderFields();
@@ -354,21 +447,154 @@
             }
         }
         
+        // Render documents tabs
+        function renderDocumentsTabs() {
+            const tabsContainer = document.getElementById('documentsTabs');
+            const imageViewer = document.getElementById('imageViewer');
+            
+            console.log('Documents found:', currentDocuments);
+            
+            if (currentDocuments.length === 0) {
+                tabsContainer.innerHTML = '';
+                imageViewer.innerHTML = '<div class="no-data">No documents available for this application ID</div>';
+                return;
+            }
+            
+            tabsContainer.innerHTML = currentDocuments.map((doc, index) => {
+                const fileName = doc.split('/').pop();
+                return `<button class="doc-tab ${index === currentDocIndex ? 'active' : ''}" onclick="showDocument(${index})">${fileName}</button>`;
+            }).join('');
+            
+            showDocument(0);
+        }
+        
+        // Show specific document
+        function showDocument(index) {
+            currentDocIndex = index;
+            const imageViewer = document.getElementById('imageViewer');
+            
+            if (currentDocuments[index]) {
+                const docPath = currentDocuments[index];
+                const fileName = docPath.split('/').pop();
+                const fileExt = fileName.split('.').pop().toLowerCase();
+                
+                // Handle different file types
+                if (fileExt === 'pdf') {
+                    // Use iframe for PDF viewer with multiple parameters to hide sidebar
+                    // Try different parameter combinations for different browsers
+                    imageViewer.innerHTML = `<iframe src="/api/image/${docPath}#navpanes=0&scrollbar=1&page=1&view=FitH" type="application/pdf"></iframe>`;
+                } else {
+                    // For images, show them centered
+                    imageViewer.innerHTML = `<img src="/api/image/${docPath}" alt="Document ${index + 1}">`;
+                }
+                
+                // Update active tab
+                document.querySelectorAll('.doc-tab').forEach((tab, i) => {
+                    tab.classList.toggle('active', i === index);
+                });
+            }
+        }
+        
         // Render editable fields
         function renderFields() {
             const container = document.getElementById('fieldsContainer');
             
             container.innerHTML = `
+                <div class="field-row">
+                    <div class="field-group">
+                        <label class="field-label">First Name</label>
+                        <input type="text" class="field-input" id="first_name" value="${currentRecord.first_name || ''}">
+                    </div>
+                    <div class="field-group">
+                        <label class="field-label">Middle Name</label>
+                        <input type="text" class="field-input" id="middle_name" value="${currentRecord.middle_name || ''}">
+                    </div>
+                </div>
+                
                 <div class="field-group">
-                    <label class="field-label">Expected Output (use | as separator)</label>
-                    <textarea class="field-input" id="expectedOutput" rows="10">${currentRecord.expected_output || ''}</textarea>
+                    <label class="field-label">Last Name</label>
+                    <input type="text" class="field-input" id="last_name" value="${currentRecord.last_name || ''}">
+                </div>
+                
+                <div class="field-group">
+                    <label class="field-label">University/Institute Name</label>
+                    <input type="text" class="field-input" id="university" value="${currentRecord.university || ''}">
+                </div>
+                
+                <div class="field-row">
+                    <div class="field-group">
+                        <label class="field-label">Degree Type</label>
+                        <input type="text" class="field-input" id="degree_type" value="${currentRecord.degree_type || ''}">
+                    </div>
+                    <div class="field-group">
+                        <label class="field-label">Degree Name</label>
+                        <input type="text" class="field-input" id="degree_name" value="${currentRecord.degree_name || ''}">
+                    </div>
+                </div>
+                
+                <div class="field-group">
+                    <label class="field-label">Branch/Program Name</label>
+                    <input type="text" class="field-input" id="branch" value="${currentRecord.branch || ''}">
+                </div>
+                
+                <div class="field-row">
+                    <div class="field-group">
+                        <label class="field-label">Final CGPA/Percentage</label>
+                        <input type="text" class="field-input" id="final_cgpa" value="${currentRecord.final_cgpa || ''}">
+                    </div>
+                    <div class="field-group">
+                        <label class="field-label">CGPA/Percentage Format</label>
+                        <input type="text" class="field-input" id="cgpa_format" value="${currentRecord.cgpa_format || ''}">
+                    </div>
+                </div>
+                
+                <div class="field-row">
+                    <div class="field-group">
+                        <label class="field-label">Backlogs/ATKT</label>
+                        <input type="text" class="field-input" id="backlogs" value="${currentRecord.backlogs || ''}">
+                    </div>
+                    <div class="field-group">
+                        <label class="field-label">Course Tenure (months)</label>
+                        <input type="text" class="field-input" id="tenure" value="${currentRecord.tenure || ''}">
+                    </div>
+                </div>
+                
+                <div class="field-group">
+                    <label class="field-label">University Address</label>
+                    <textarea class="field-input" id="university_address">${currentRecord.university_address || ''}</textarea>
+                </div>
+                
+                <div class="field-group">
+                    <label class="field-label">Semester-wise SGPA/Percentage (JSON)</label>
+                    <textarea class="field-input" id="semester_wise" rows="4">${currentRecord.semester_wise || ''}</textarea>
+                </div>
+                
+                <div class="field-group">
+                    <label class="field-label">Calculated SGPA (for backlogs)</label>
+                    <textarea class="field-input" id="calculated_sgpa">${currentRecord.calculated_sgpa || ''}</textarea>
                 </div>
             `;
         }
         
         // Save record
         async function saveRecord() {
-            const expectedOutput = document.getElementById('expectedOutput').value;
+            const data = {
+                index: currentRecord.index,
+                university: document.getElementById('university').value,
+                first_name: document.getElementById('first_name').value,
+                middle_name: document.getElementById('middle_name').value,
+                last_name: document.getElementById('last_name').value,
+                degree_type: document.getElementById('degree_type').value,
+                final_cgpa: document.getElementById('final_cgpa').value,
+                cgpa_format: document.getElementById('cgpa_format').value,
+                branch: document.getElementById('branch').value,
+                degree_name: document.getElementById('degree_name').value,
+                backlogs: document.getElementById('backlogs').value,
+                tenure: document.getElementById('tenure').value,
+                university_address: document.getElementById('university_address').value,
+                semester_wise: document.getElementById('semester_wise').value,
+                calculated_sgpa: document.getElementById('calculated_sgpa').value
+            };
             
             try {
                 const response = await fetch('/api/save', {
@@ -376,18 +602,19 @@
                     headers: {
                         'Content-Type': 'application/json'
                     },
-                    body: JSON.stringify({
-                        id: currentRecord.id,
-                        expected_output: expectedOutput
-                    })
+                    body: JSON.stringify(data)
                 });
                 
                 const result = await response.json();
                 
                 if (result.success) {
                     showStatus('✓ Saved successfully');
-                    originalData = expectedOutput;
-                    currentRecord.expected_output = expectedOutput;
+                    originalData = {...data};
+                    
+                    // Update the record in allRecords
+                    allRecords[currentIndex] = {...allRecords[currentIndex], ...data};
+                    renderSidebar();
+                    document.querySelector(`[data-index="${currentIndex}"]`)?.classList.add('active');
                 } else {
                     showStatus('Error saving record', true);
                 }
@@ -399,7 +626,20 @@
         
         // Reset fields
         function resetFields() {
-            document.getElementById('expectedOutput').value = originalData;
+            document.getElementById('university').value = originalData.university || '';
+            document.getElementById('first_name').value = originalData.first_name || '';
+            document.getElementById('middle_name').value = originalData.middle_name || '';
+            document.getElementById('last_name').value = originalData.last_name || '';
+            document.getElementById('degree_type').value = originalData.degree_type || '';
+            document.getElementById('final_cgpa').value = originalData.final_cgpa || '';
+            document.getElementById('cgpa_format').value = originalData.cgpa_format || '';
+            document.getElementById('branch').value = originalData.branch || '';
+            document.getElementById('degree_name').value = originalData.degree_name || '';
+            document.getElementById('backlogs').value = originalData.backlogs || '';
+            document.getElementById('tenure').value = originalData.tenure || '';
+            document.getElementById('university_address').value = originalData.university_address || '';
+            document.getElementById('semester_wise').value = originalData.semester_wise || '';
+            document.getElementById('calculated_sgpa').value = originalData.calculated_sgpa || '';
             showStatus('Fields reset');
         }
         
@@ -407,7 +647,7 @@
         function navigateRecord(direction) {
             const newIndex = currentIndex + direction;
             if (newIndex >= 0 && newIndex < allRecords.length) {
-                loadRecord(allRecords[newIndex].id, newIndex);
+                loadRecord(newIndex);
             }
         }
         
