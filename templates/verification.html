@@ -85,6 +85,17 @@
             margin-top: 2px;
         }
         
+        .record-flag {
+            display: inline-block;
+            padding: 2px 6px;
+            background: #ff9800;
+            color: white;
+            border-radius: 3px;
+            font-size: 10px;
+            font-weight: bold;
+            margin-top: 4px;
+        }
+        
         .main-content {
             flex: 1;
             display: flex;
@@ -380,6 +391,7 @@
             
             sidebar.innerHTML = allRecords.map((record, index) => {
                 const fullName = [record.first_name, record.middle_name, record.last_name].filter(n => n).join(' ');
+                const flagBadge = record.flagged_for_review ? `<div class="record-flag">🚩 ${record.flagged_for_review}</div>` : '';
                 return `
                     <div class="record-item" onclick="loadRecord(${index})" data-index="${index}">
                         <div class="record-serial">${index + 1}.</div>
@@ -387,6 +399,7 @@
                             <div class="record-id">${record.application_id}</div>
                             <div class="record-name">${fullName || 'No name'}</div>
                             <div class="record-type">${record.university}</div>
+                            ${flagBadge}
                         </div>
                     </div>
                 `;
@@ -408,7 +421,6 @@
                     first_name: currentRecord.first_name,
                     middle_name: currentRecord.middle_name,
                     last_name: currentRecord.last_name,
-                    degree_type: currentRecord.degree_type,
                     final_cgpa: currentRecord.final_cgpa,
                     cgpa_format: currentRecord.cgpa_format,
                     branch: currentRecord.branch,
@@ -417,7 +429,10 @@
                     tenure: currentRecord.tenure,
                     university_address: currentRecord.university_address,
                     semester_wise: currentRecord.semester_wise,
-                    calculated_sgpa: currentRecord.calculated_sgpa
+                    calculated_sgpa: currentRecord.calculated_sgpa,
+                    total_semesters: currentRecord.total_semesters,
+                    flagged_for_review: currentRecord.flagged_for_review,
+                    unique_id: currentRecord.unique_id
                 };
                 
                 // Update active state in sidebar
@@ -521,15 +536,9 @@
                     <input type="text" class="field-input" id="university" value="${currentRecord.university || ''}">
                 </div>
                 
-                <div class="field-row">
-                    <div class="field-group">
-                        <label class="field-label">Degree Type</label>
-                        <input type="text" class="field-input" id="degree_type" value="${currentRecord.degree_type || ''}">
-                    </div>
-                    <div class="field-group">
-                        <label class="field-label">Degree Name</label>
-                        <input type="text" class="field-input" id="degree_name" value="${currentRecord.degree_name || ''}">
-                    </div>
+                <div class="field-group">
+                    <label class="field-label">Degree Name</label>
+                    <input type="text" class="field-input" id="degree_name" value="${currentRecord.degree_name || ''}">
                 </div>
                 
                 <div class="field-group">
@@ -573,6 +582,28 @@
                     <label class="field-label">Calculated SGPA (for backlogs)</label>
                     <textarea class="field-input" id="calculated_sgpa">${currentRecord.calculated_sgpa || ''}</textarea>
                 </div>
+                
+                <div class="field-row">
+                    <div class="field-group">
+                        <label class="field-label">Total Number of Semesters</label>
+                        <input type="number" class="field-input" id="total_semesters" value="${currentRecord.total_semesters || ''}" min="0">
+                    </div>
+                    <div class="field-group">
+                        <label class="field-label">Unique ID</label>
+                        <input type="text" class="field-input" id="unique_id" value="${currentRecord.unique_id || ''}" placeholder="Enter unique identifier">
+                    </div>
+                </div>
+                
+                <div class="field-group">
+                    <label class="field-label">Flag for Review</label>
+                    <select class="field-input" id="flagged_for_review">
+                        <option value="">No Flag</option>
+                        <option value="Review Required" ${currentRecord.flagged_for_review === 'Review Required' ? 'selected' : ''}>Review Required</option>
+                        <option value="Data Issue" ${currentRecord.flagged_for_review === 'Data Issue' ? 'selected' : ''}>Data Issue</option>
+                        <option value="Missing Documents" ${currentRecord.flagged_for_review === 'Missing Documents' ? 'selected' : ''}>Missing Documents</option>
+                        <option value="Verification Needed" ${currentRecord.flagged_for_review === 'Verification Needed' ? 'selected' : ''}>Verification Needed</option>
+                    </select>
+                </div>
             `;
         }
         
@@ -584,7 +615,6 @@
                 first_name: document.getElementById('first_name').value,
                 middle_name: document.getElementById('middle_name').value,
                 last_name: document.getElementById('last_name').value,
-                degree_type: document.getElementById('degree_type').value,
                 final_cgpa: document.getElementById('final_cgpa').value,
                 cgpa_format: document.getElementById('cgpa_format').value,
                 branch: document.getElementById('branch').value,
@@ -593,7 +623,10 @@
                 tenure: document.getElementById('tenure').value,
                 university_address: document.getElementById('university_address').value,
                 semester_wise: document.getElementById('semester_wise').value,
-                calculated_sgpa: document.getElementById('calculated_sgpa').value
+                calculated_sgpa: document.getElementById('calculated_sgpa').value,
+                total_semesters: document.getElementById('total_semesters').value,
+                flagged_for_review: document.getElementById('flagged_for_review').value,
+                unique_id: document.getElementById('unique_id').value
             };
             
             try {
@@ -630,7 +663,6 @@
             document.getElementById('first_name').value = originalData.first_name || '';
             document.getElementById('middle_name').value = originalData.middle_name || '';
             document.getElementById('last_name').value = originalData.last_name || '';
-            document.getElementById('degree_type').value = originalData.degree_type || '';
             document.getElementById('final_cgpa').value = originalData.final_cgpa || '';
             document.getElementById('cgpa_format').value = originalData.cgpa_format || '';
             document.getElementById('branch').value = originalData.branch || '';
@@ -640,6 +672,9 @@
             document.getElementById('university_address').value = originalData.university_address || '';
             document.getElementById('semester_wise').value = originalData.semester_wise || '';
             document.getElementById('calculated_sgpa').value = originalData.calculated_sgpa || '';
+            document.getElementById('total_semesters').value = originalData.total_semesters || '';
+            document.getElementById('flagged_for_review').value = originalData.flagged_for_review || '';
+            document.getElementById('unique_id').value = originalData.unique_id || '';
             showStatus('Fields reset');
         }
         

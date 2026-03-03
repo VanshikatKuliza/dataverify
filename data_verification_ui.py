@@ -66,7 +66,9 @@ def get_data():
             'first_name': safe_value(row['First Name']),
             'middle_name': safe_value(row['Middle Name']),
             'last_name': safe_value(row['Last Name']),
-            'degree_type': safe_value(row['Degree Type']),
+            'total_semesters': safe_value(row['Total Number of Semesters']),
+            'flagged_for_review': safe_value(row['Flagged for Review']),
+            'unique_id': safe_value(row['Unique ID']),
             'final_cgpa': safe_value(row['Final CGPA/Percentage: Whichever is explicitly mentioned (e.g., if the marksheet uses CGPA, extract CGPA; otherwise, use percentage).']),
             'cgpa_format': safe_value(row['CGPA/Percentage Format: Indicate the scoring format used.']),
             'branch': safe_value(row['Branch/Program Name']),
@@ -97,7 +99,9 @@ def get_record(record_index):
         'first_name': safe_value(row['First Name']),
         'middle_name': safe_value(row['Middle Name']),
         'last_name': safe_value(row['Last Name']),
-        'degree_type': safe_value(row['Degree Type']),
+        'total_semesters': safe_value(row['Total Number of Semesters']),
+        'flagged_for_review': safe_value(row['Flagged for Review']),
+        'unique_id': safe_value(row['Unique ID']),
         'final_cgpa': safe_value(row['Final CGPA/Percentage: Whichever is explicitly mentioned (e.g., if the marksheet uses CGPA, extract CGPA; otherwise, use percentage).']),
         'cgpa_format': safe_value(row['CGPA/Percentage Format: Indicate the scoring format used.']),
         'branch': safe_value(row['Branch/Program Name']),
@@ -123,7 +127,9 @@ def save_record():
     df.at[record_index, 'First Name'] = data.get('first_name', '')
     df.at[record_index, 'Middle Name'] = data.get('middle_name', '')
     df.at[record_index, 'Last Name'] = data.get('last_name', '')
-    df.at[record_index, 'Degree Type'] = data.get('degree_type', '')
+    df.at[record_index, 'Total Number of Semesters'] = data.get('total_semesters', '')
+    df.at[record_index, 'Flagged for Review'] = data.get('flagged_for_review', '')
+    df.at[record_index, 'Unique ID'] = data.get('unique_id', '')
     df.at[record_index, 'Final CGPA/Percentage: Whichever is explicitly mentioned (e.g., if the marksheet uses CGPA, extract CGPA; otherwise, use percentage).'] = data.get('final_cgpa', '')
     df.at[record_index, 'CGPA/Percentage Format: Indicate the scoring format used.'] = data.get('cgpa_format', '')
     df.at[record_index, 'Branch/Program Name'] = data.get('branch', '')
